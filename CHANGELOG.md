@@ -50,6 +50,17 @@
   `7421f5e4f` (3807 `rules*` rules): `sigmahq_references_alphabetical_order`
   flags 1440 rules (37.8%) and `sigmahq_tags_alphabetical_order` flags 1356
   rules (35.6%).
+- Add Windows path validators (`sigma/validators/sigmahq/windows.py`):
+  - `SigmahqWindowsPathNotAbsoluteValidator`: exact match on a path field
+    with a value that is not an absolute path
+  - `SigmahqWindowsPathFolderValidator`: exact match on a path field with
+    a value ending in a path separator
+  - `SigmahqWindowsPathStartswithValidator`: `|startswith` on a path field
+    with a value that cannot start a path
+  - `SigmahqWindowsCommandLineWhitespaceValidator`: exact match on
+    `CommandLine`/`ParentCommandLine` with leading/trailing whitespace
+  - `SigmahqWindowsOriginalFileNamePathValidator`: `OriginalFileName`
+    value containing a path separator
 
 ## 2026-11-07 - v0.30.0
 
