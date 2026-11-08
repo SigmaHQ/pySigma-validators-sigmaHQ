@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-12-30 - v0.41.0
+
+- Add `SigmahqReferencesAlphabeticalOrderValidator` in
+  `sigma/validators/sigmahq/references.py` to check that `references` are sorted
+  alphabetically (case-insensitive)
+- Add `SigmahqTagsAlphabeticalOrderValidator` in
+  `sigma/validators/sigmahq/tags.py` to check that `tags` are sorted by
+  namespace, then name (case-insensitive, two-level alphabetical order)
+- Test/CI: bundle a local MITRE ATT&CK Enterprise STIX fixture in `tools/`
+  and configure tests to load it via `sigma.data.mitre_attack.set_url()`, making
+  CI independent of MITRE data downloads and 504 errors
+
 ## 2026-12-30 - v0.40.0
 
 - Add `SigmahqRelatedIdExistenceValidator` in
