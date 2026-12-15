@@ -1134,7 +1134,9 @@
                     "time",
                     "time-taken"
                 ],
-                "custom": [],
+                "custom": [
+                    "cs-range"
+                ],
                 "redundant": []
             }
         },
