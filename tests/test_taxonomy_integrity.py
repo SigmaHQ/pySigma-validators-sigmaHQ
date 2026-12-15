@@ -11,9 +11,9 @@ def taxonomy_duplicate_cases():
     taxonomy = json.loads(TAXONOMY_PATH.read_text())
     cases = []
     for entry_key, entry in taxonomy.get("taxonomy", {}).items():
+        seen = set()
         for array_name in FIELD_ARRAYS:
             fields = entry.get("field", {}).get(array_name, [])
-            seen = set()
             for field in fields:
                 if field in seen:
                     cases.append((entry_key, array_name, field))
