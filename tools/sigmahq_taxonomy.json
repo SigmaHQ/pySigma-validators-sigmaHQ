@@ -1,6 +1,6 @@
 {
     "title": "Sigma taxonomy",
-    "version": "20260831",
+    "version": "20261215",
     "taxonomy": {
         "windows_none_adfs": {
             "logsource": {
