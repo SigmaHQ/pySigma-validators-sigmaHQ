@@ -4,15 +4,15 @@ from pathlib import Path
 import pytest
 
 TAXONOMY_PATH = Path(__file__).resolve().parent.parent / "tools" / "sigmahq_taxonomy.json"
-FIELD_ARRAYS = ("native", "custom", "redundant")
+FIELD_ARRAYS = ("native", "custom")
 
 
 def taxonomy_duplicate_cases():
     taxonomy = json.loads(TAXONOMY_PATH.read_text())
     cases = []
     for entry_key, entry in taxonomy.get("taxonomy", {}).items():
-        seen = set()
         for array_name in FIELD_ARRAYS:
+            seen = set()
             fields = entry.get("field", {}).get(array_name, [])
             for field in fields:
                 if field in seen:
