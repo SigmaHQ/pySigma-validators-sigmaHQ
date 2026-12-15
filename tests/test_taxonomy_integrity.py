@@ -30,7 +30,9 @@ def test_taxonomy_has_no_duplicates(pytestconfig):
         return
     summary = f"{len(DUPLICATE_CASES)} duplicate field(s) found in taxonomy."
     if pytestconfig.getoption("verbose") > 0:
-        detail = "\n".join(f"  [{entry}] {arr}: '{field}'" for entry, arr, field in DUPLICATE_CASES)
+        detail = "\n".join(
+            f"  [{entry}] {arr}: '{field}'" for entry, arr, field in DUPLICATE_CASES
+        )
         pytest.fail(f"{summary}\n{detail}")
     else:
         brief = "\n".join(f"  '{field}' in [{entry}]" for entry, _, field in DUPLICATE_CASES)
