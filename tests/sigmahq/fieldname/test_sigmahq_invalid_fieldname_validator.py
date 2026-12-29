@@ -49,6 +49,30 @@ def test_validator_SigmahqInvalidFieldname_valid():
     assert validator.validate(detection_rule) == []
 
 
+def test_validator_SigmahqInvalidFieldname_auditd_capabilities():
+    """Only the individual capability fields occur in auditd records."""
+    validator = SigmahqInvalidFieldnameValidator()
+    detection_rule = SigmaRule.from_yaml(
+        """
+    title: Auditd file capabilities
+    status: test
+    logsource:
+        product: linux
+        service: auditd
+    detection:
+        sel:
+            cap_fe: 0
+            cap_fi: 'none'
+            cap_fp: 'none'
+            cap_fe,cap_fi: 'none'
+        condition: sel
+    """
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqInvalidFieldnameIssue([detection_rule], "cap_fe,cap_fi")
+    ]
+
+
 def test_validator_SigmahqInvalidFieldname_valid_new_logsource():
     """Test that new log sources with custom field names are accepted"""
     validator = SigmahqInvalidFieldnameValidator()
