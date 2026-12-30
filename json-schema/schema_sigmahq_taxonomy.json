@@ -35,15 +35,24 @@
                         "properties": {
                             "native": {
                                 "type":"array",
-                                "items": { "type": "string" }
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-zA-Z0-9._-]+$"
+                                }
                             },
                             "custom": {
                                 "type":"array",
-                                "items": { "type": "string" }
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-zA-Z0-9._-]+$"
+                                }
                             },
                             "redundant": {
                                 "type":"array",
-                                "items": { "type": "string" }
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-zA-Z0-9._-]+$"
+                                }
                             }
                         },
                         "required": ["native","custom","redundant"]
