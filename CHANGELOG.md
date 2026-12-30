@@ -50,6 +50,27 @@
   `7421f5e4f` (3807 `rules*` rules): `sigmahq_references_alphabetical_order`
   flags 1440 rules (37.8%) and `sigmahq_tags_alphabetical_order` flags 1356
   rules (35.6%).
+- Add Windows path validators (`sigma/validators/sigmahq/windows.py`, `HIGH`):
+  - `SigmahqWindowsPathNotAbsoluteValidator` (`sigmahq_windows_path_not_absolute`):
+    exact match on a path field with a value that is not an absolute path
+  - `SigmahqWindowsPathFolderValidator` (`sigmahq_windows_path_folder`): exact
+    match on a path field with a value ending in a path separator
+  - `SigmahqWindowsPathStartswithValidator` (`sigmahq_windows_path_startswith`):
+    `|startswith` on a path field with a value that cannot start a path
+  - `SigmahqWindowsCommandLineWhitespaceValidator`
+    (`sigmahq_windows_command_line_whitespace`): exact match on
+    `CommandLine`/`ParentCommandLine` with leading or trailing whitespace
+  - `SigmahqWindowsOriginalFileNamePathValidator`
+    (`sigmahq_windows_original_file_name_path`): `OriginalFileName` value
+    containing a path separator
+- **Impact:** the Windows path validators auto-register, but on SigmaHQ/sigma
+  master `7421f5e4f` `sigma check ... rules*` reports 0 issues across 3807
+  rules; 13 issues across 3 rules are only in `deprecated/` and `unsupported/`
+  (outside the `rules*` CI scope). They can be excluded via
+  `tests/sigma_cli_conf.yml` (`-sigmahq_windows_path_not_absolute`,
+  `-sigmahq_windows_path_folder`, `-sigmahq_windows_path_startswith`,
+  `-sigmahq_windows_command_line_whitespace`,
+  `-sigmahq_windows_original_file_name_path`).
 
 ## 2026-11-07 - v0.30.0
 

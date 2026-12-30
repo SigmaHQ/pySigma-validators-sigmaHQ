@@ -30,6 +30,17 @@ validators:
     - -sigmahq_tags_alphabetical_order
 ```
 
+The Windows path validators flag Windows path conditions that can never match
+(issue #86):
+
+- `sigmahq_windows_path_not_absolute` - exact match on a path field with a value that is not an absolute path
+- `sigmahq_windows_path_folder` - exact match on a path field with a value ending in a path separator
+- `sigmahq_windows_path_startswith` - `|startswith` on a path field with a value that cannot start a path
+- `sigmahq_windows_command_line_whitespace` - exact match on `CommandLine`/`ParentCommandLine` with leading or trailing whitespace
+- `sigmahq_windows_original_file_name_path` - `OriginalFileName` value containing a path separator
+
+They can be excluded the same way in the validation configuration.
+
 ## 🧬 Data
 
 All the data value are in the json files in the tools directory
