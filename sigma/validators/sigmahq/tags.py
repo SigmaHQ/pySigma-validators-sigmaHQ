@@ -5,7 +5,7 @@ from typing import ClassVar, Dict, List, Set, Tuple
 
 import sigma.data.mitre_attack as _mitre_attack
 from sigma.correlations import SigmaCorrelationRule
-from sigma.rule import SigmaRule
+from sigma.rule import SigmaRule, SigmaRuleTag
 from sigma.validators.base import (
     SigmaRuleValidator,
     SigmaValidationIssue,
@@ -150,18 +150,24 @@ class SigmahqTagsTechniquesWithoutTacticsValidator(SigmaRuleValidator):
 
 @dataclass
 class SigmahqTagsAlphabeticalOrderIssue(SigmaValidationIssue):
-    description: ClassVar[str] = "Tags are not sorted by namespace, then name"
+    description: ClassVar[str] = "Tags are not sorted by namespace, then name (case-insensitive)"
     severity: ClassVar[SigmaValidationIssueSeverity] = SigmaValidationIssueSeverity.LOW
     tags: List[str]
+    expected: List[str]
 
 
 class SigmahqTagsAlphabeticalOrderValidator(SigmaRuleValidator):
-    """Checks if tags are sorted by namespace, then name alphabetically."""
+    """Checks if tags are sorted by namespace, then name (case-insensitive)."""
+
+    @staticmethod
+    def _sort_key(tag: SigmaRuleTag) -> Tuple[str, str]:
+        return (str(tag.namespace).casefold(), str(tag.name).casefold())
 
     def validate(self, rule: SigmaRule | SigmaCorrelationRule) -> List[SigmaValidationIssue]:
         tags = list(rule.tags or [])
-        tag_names = [str(tag) for tag in tags]
-        normalized = [(str(tag.namespace).casefold(), str(tag.name).casefold()) for tag in tags]
+        normalized = [self._sort_key(tag) for tag in tags]
         if normalized != sorted(normalized):
-            return [SigmahqTagsAlphabeticalOrderIssue([rule], tag_names)]
+            tag_names = [str(tag) for tag in tags]
+            expected = [str(tag) for tag in sorted(tags, key=self._sort_key)]
+            return [SigmahqTagsAlphabeticalOrderIssue([rule], tag_names, expected)]
         return []

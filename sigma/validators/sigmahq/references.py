@@ -59,17 +59,19 @@ class SigmahqMitreLinkValidator(SigmaRuleValidator):
 
 @dataclass
 class SigmahqReferencesAlphabeticalOrderIssue(SigmaValidationIssue):
-    description: ClassVar[str] = "References are not in alphabetical order"
+    description: ClassVar[str] = "References are not sorted alphabetically (case-insensitive)"
     severity: ClassVar[SigmaValidationIssueSeverity] = SigmaValidationIssueSeverity.LOW
     references: List[str]
+    expected: List[str]
 
 
 class SigmahqReferencesAlphabeticalOrderValidator(SigmaRuleValidator):
-    """Checks if rule references are sorted alphabetically."""
+    """Checks if rule references are sorted alphabetically (case-insensitive)."""
 
     def validate(self, rule: SigmaRule | SigmaCorrelationRule) -> List[SigmaValidationIssue]:
-        references = list(rule.references or [])
+        references = [str(reference) for reference in (rule.references or [])]
         normalized = [reference.casefold() for reference in references]
         if normalized != sorted(normalized):
-            return [SigmahqReferencesAlphabeticalOrderIssue([rule], references)]
+            expected = sorted(references, key=str.casefold)
+            return [SigmahqReferencesAlphabeticalOrderIssue([rule], references, expected)]
         return []
