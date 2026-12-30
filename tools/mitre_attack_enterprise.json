@@ -1,0 +1,245 @@
+{
+  "type": "bundle",
+  "id": "bundle--334dd54f-ac9f-4990-9d9e-e51ecfff5430",
+  "objects": [
+    {
+      "type": "x-mitre-collection",
+      "name": "Enterprise ATT&CK",
+      "x_mitre_version": "20.1"
+    },
+    {
+      "type": "attack-pattern",
+      "name": "Indicator Removal from Tools",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/techniques/T1027/005",
+          "external_id": "T1027.005"
+        },
+        {
+          "source_name": "Files and Antivirus Detection",
+          "description": "OPSWAT. (n.d.). Why can small file changes bypass the Antivirus detection?. Retrieved September 2, 2026.",
+          "url": "https://www.opswat.com/docs/mdcore/knowledge-base/why-can-small-file-changes-bypass-the-antivirus-detection-"
+        }
+      ],
+      "kill_chain_phases": [
+        {
+          "kill_chain_name": "mitre-attack",
+          "phase_name": "stealth"
+        }
+      ]
+    },
+    {
+      "type": "attack-pattern",
+      "name": "Compile After Delivery",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/techniques/T1027/004",
+          "external_id": "T1027.004"
+        },
+        {
+          "source_name": "ClearSky MuddyWater Nov 2018",
+          "description": "ClearSky Cyber Security. (2018, November). MuddyWater Operations in Lebanon and Oman: Using an Israeli compromised domain for a two-stage campaign. Retrieved November 29, 2018.",
+          "url": "https://www.clearskysec.com/wp-content/uploads/2018/11/MuddyWater-Operations-in-Lebanon-and-Oman.pdf"
+        },
+        {
+          "source_name": "ATTACK IQ",
+          "description": "Federico Quattrin, Nick Desler, Tin Tam, & Matthew Rutkoske. (2023, March 16). Hiding in Plain Sight: Monitoring and Testing for Living-Off-the-Land Binaries. Retrieved July 15, 2024.",
+          "url": "https://www.attackiq.com/2023/03/16/hiding-in-plain-sight/"
+        },
+        {
+          "source_name": "TrendMicro WindowsAppMac",
+          "description": "Trend Micro. (2019, February 11). Windows App Runs on Mac, Downloads Info Stealer and Adware. Retrieved April 25, 2019.",
+          "url": "https://blog.trendmicro.com/trendlabs-security-intelligence/windows-app-runs-on-mac-downloads-info-stealer-and-adware/"
+        }
+      ],
+      "kill_chain_phases": [
+        {
+          "kill_chain_name": "mitre-attack",
+          "phase_name": "stealth"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Credential Access",
+      "x_mitre_shortname": "credential-access",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0006",
+          "external_id": "TA0006"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Defense Impairment",
+      "x_mitre_shortname": "defense-impairment",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0112",
+          "external_id": "TA0112"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Execution",
+      "x_mitre_shortname": "execution",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0002",
+          "external_id": "TA0002"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Impact",
+      "x_mitre_shortname": "impact",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0040",
+          "external_id": "TA0040"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Persistence",
+      "x_mitre_shortname": "persistence",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0003",
+          "external_id": "TA0003"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Privilege Escalation",
+      "x_mitre_shortname": "privilege-escalation",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0004",
+          "external_id": "TA0004"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Lateral Movement",
+      "x_mitre_shortname": "lateral-movement",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0008",
+          "external_id": "TA0008"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Stealth",
+      "x_mitre_shortname": "stealth",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0005",
+          "external_id": "TA0005"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Exfiltration",
+      "x_mitre_shortname": "exfiltration",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0010",
+          "external_id": "TA0010"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Discovery",
+      "x_mitre_shortname": "discovery",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0007",
+          "external_id": "TA0007"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Collection",
+      "x_mitre_shortname": "collection",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0009",
+          "external_id": "TA0009"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Resource Development",
+      "x_mitre_shortname": "resource-development",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0042",
+          "external_id": "TA0042"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Reconnaissance",
+      "x_mitre_shortname": "reconnaissance",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0043",
+          "external_id": "TA0043"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Command and Control",
+      "x_mitre_shortname": "command-and-control",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0011",
+          "external_id": "TA0011"
+        }
+      ]
+    },
+    {
+      "type": "x-mitre-tactic",
+      "name": "Initial Access",
+      "x_mitre_shortname": "initial-access",
+      "external_references": [
+        {
+          "source_name": "mitre-attack",
+          "url": "https://attack.mitre.org/tactics/TA0001",
+          "external_id": "TA0001"
+        }
+      ]
+    }
+  ]
+}

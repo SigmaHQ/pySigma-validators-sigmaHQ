@@ -55,3 +55,23 @@ class SigmahqMitreLinkValidator(SigmaRuleValidator):
                 if link.startswith("https://attack.mitre.org/"):
                     result.append(SigmahqMitreLinkIssue([rule], link))
         return result
+
+
+@dataclass
+class SigmahqReferencesAlphabeticalOrderIssue(SigmaValidationIssue):
+    description: ClassVar[str] = "References are not sorted alphabetically (case-insensitive)"
+    severity: ClassVar[SigmaValidationIssueSeverity] = SigmaValidationIssueSeverity.LOW
+    references: List[str]
+    expected: List[str]
+
+
+class SigmahqReferencesAlphabeticalOrderValidator(SigmaRuleValidator):
+    """Checks if rule references are sorted alphabetically (case-insensitive)."""
+
+    def validate(self, rule: SigmaRule | SigmaCorrelationRule) -> List[SigmaValidationIssue]:
+        references = [str(reference) for reference in (rule.references or [])]
+        normalized = [reference.casefold() for reference in references]
+        if normalized != sorted(normalized):
+            expected = sorted(references, key=str.casefold)
+            return [SigmahqReferencesAlphabeticalOrderIssue([rule], references, expected)]
+        return []

@@ -10,7 +10,25 @@ Create all validators specific to the requirements of the SigmaHQ rules reposito
 
 ## 🏗️ Validators
 
-TBD
+Validator identifiers are derived from the validator class name; e.g.
+`SigmahqReferencesAlphabeticalOrderValidator` is identified as
+`sigmahq_references_alphabetical_order`.
+
+The alphabetical-order validators check the `references` and `tags` ordering
+conventions:
+
+- `sigmahq_references_alphabetical_order` - `references` sorted alphabetically (case-insensitive)
+- `sigmahq_tags_alphabetical_order` - `tags` sorted by namespace, then name (case-insensitive)
+
+If a rule repository does not enforce these ordering conventions yet, exclude
+them from `sigma check` in the validation configuration:
+
+```yaml
+validators:
+    - all
+    - -sigmahq_references_alphabetical_order
+    - -sigmahq_tags_alphabetical_order
+```
 
 ## 🧬 Data
 
