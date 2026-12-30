@@ -147,3 +147,71 @@ correlation:
 """
     )
     assert validator.validate(correlation_rule) == []
+
+
+def test_validator_SigmahqWindowsCommandLineWhitespace_other_field_ignored():
+    """Test that fields outside COMMAND_LINE_FIELDS are ignored."""
+    validator = SigmahqWindowsCommandLineWhitespaceValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Other Field With Space
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        TargetFilename: 'C:\temp '
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsCommandLineWhitespace_exact_modifiers_checked():
+    """Test that |cased and |all keep exact-match semantics and are checked."""
+    validator = SigmahqWindowsCommandLineWhitespaceValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Exact Modifiers
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|cased: ' -dhl'
+        ParentCommandLine|all:
+            - ' cmd.exe'
+            - 'tasklist '
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsCommandLineWhitespaceIssue([detection_rule], "CommandLine", " -dhl"),
+        SigmahqWindowsCommandLineWhitespaceIssue([detection_rule], "ParentCommandLine", " cmd.exe"),
+        SigmahqWindowsCommandLineWhitespaceIssue(
+            [detection_rule], "ParentCommandLine", "tasklist "
+        ),
+    ]
+
+
+def test_validator_SigmahqWindowsCommandLineWhitespace_case_insensitive_product_and_field():
+    """Test that product and field names are matched case-insensitively."""
+    validator = SigmahqWindowsCommandLineWhitespaceValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Case Insensitive
+status: test
+logsource:
+    category: process_creation
+    product: Windows
+detection:
+    selection:
+        commandline: ' -dhl'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsCommandLineWhitespaceIssue([detection_rule], "commandline", " -dhl")
+    ]

@@ -79,7 +79,7 @@ detection:
 
 
 def test_validator_SigmahqWindowsPathNotAbsolute_absolute_paths_valid():
-    """Test that absolute paths are accepted."""
+    """Test that absolute paths are accepted (case-insensitive prefixes, '/' allowed)."""
     validator = SigmahqWindowsPathNotAbsoluteValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""
@@ -90,16 +90,69 @@ logsource:
     product: windows
 detection:
     selection:
-        Image: 'C:\Windows\System32\svchost.exe'
+        Image:
+            - 'C:\Windows\System32\svchost.exe'
+            - 'c:\Windows\System32\svchost.exe'
+            - '/usr/bin/svchost'
         ParentImage: '\\\\server\share\svchost.exe'
         SourceImage: '\Device\HarddiskVolume1\Windows\System32\svchost.exe'
-        TargetImage: '\SystemRoot\System32\svchost.exe'
+        TargetImage:
+            - '\SystemRoot\System32\svchost.exe'
+            - '\systemroot\System32\svchost.exe'
         ImageLoaded: '\??\C:\Windows\System32\ntdll.dll'
         TargetFilename: '%SystemRoot%\System32\ntdll.dll'
     condition: selection
 """
     )
     assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsPathNotAbsolute_drive_relative_detected():
+    """Test that drive-relative paths and bare drives are not considered absolute."""
+    validator = SigmahqWindowsPathNotAbsoluteValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Drive Relative
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image: 'C:relative.exe'
+        ParentImage: 'C:'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "Image", "C:relative.exe"),
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "ParentImage", "C:"),
+    ]
+
+
+def test_validator_SigmahqWindowsPathNotAbsolute_malformed_env_var_detected():
+    """Test that malformed environment variable paths are not considered absolute."""
+    validator = SigmahqWindowsPathNotAbsoluteValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Malformed Env Var
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        TargetFilename: '%'
+        ImageLoaded: '%foo%'
+        TargetImage: '%SystemRoot%'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "TargetFilename", "%"),
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "ImageLoaded", "%foo%"),
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "TargetImage", "%SystemRoot%"),
+    ]
 
 
 def test_validator_SigmahqWindowsPathNotAbsolute_pseudo_process_names_valid():
@@ -168,6 +221,73 @@ detection:
     assert validator.validate(detection_rule) == []
 
 
+def test_validator_SigmahqWindowsPathNotAbsolute_modifier_valid():
+    """Test that modified values are not checked."""
+    validator = SigmahqWindowsPathNotAbsoluteValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Contains Modifier
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|contains: 'svchost.exe'
+        ParentImage|endswith: '.exe'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsPathNotAbsolute_exact_modifiers_checked():
+    """Test that |cased and |all keep exact-match semantics and are checked."""
+    validator = SigmahqWindowsPathNotAbsoluteValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Exact Modifiers
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|cased: 'partial.exe'
+        ParentImage|all:
+            - 'foo.exe'
+            - 'bar.exe'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "Image", "partial.exe"),
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "ParentImage", "foo.exe"),
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "ParentImage", "bar.exe"),
+    ]
+
+
+def test_validator_SigmahqWindowsPathNotAbsolute_case_insensitive_product_and_field():
+    """Test that product and field names are matched case-insensitively."""
+    validator = SigmahqWindowsPathNotAbsoluteValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Case Insensitive
+status: test
+logsource:
+    category: process_creation
+    product: Windows
+detection:
+    selection:
+        image: 'partial.exe'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsPathNotAbsoluteIssue([detection_rule], "image", "partial.exe")
+    ]
+
+
 def test_validator_SigmahqWindowsPathNotAbsolute_not_windows():
     """Test that rules for other products are not checked."""
     validator = SigmahqWindowsPathNotAbsoluteValidator()
@@ -209,7 +329,7 @@ correlation:
 
 
 def test_validator_SigmahqWindowsPathNotAbsolute_non_path_field_skipped():
-    """Test that fields not in PATH_FIELDS are ignored (covers guard on line 105)."""
+    """Test that fields not in PATH_FIELDS are ignored."""
     validator = SigmahqWindowsPathNotAbsoluteValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""
@@ -228,7 +348,7 @@ detection:
 
 
 def test_validator_SigmahqWindowsPathNotAbsolute_original_value_none_fallback():
-    """Test the fallback to `value` when `original_value` is None (covers line 71)."""
+    """Test the fallback to `value` when `original_value` is None."""
     validator = SigmahqWindowsPathNotAbsoluteValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""

@@ -38,7 +38,7 @@ def test_validator_SigmahqWindowsPathFolder_multiple_values():
 title: Folder Paths
 status: test
 logsource:
-    category: registry_delete
+    category: process_creation
     product: windows
 detection:
     selection:
@@ -78,7 +78,7 @@ detection:
 
 
 def test_validator_SigmahqWindowsPathFolder_wildcard_valid():
-    """Test that a value containing a wildcard is not checked."""
+    """Test that a wildcard value ending with a separator is not checked."""
     validator = SigmahqWindowsPathFolderValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""
@@ -89,30 +89,77 @@ logsource:
     product: windows
 detection:
     selection:
-        TargetFilename: 'C:\Program Files*'
+        TargetFilename: 'C:\Program Files*\'
     condition: selection
 """
     )
     assert validator.validate(detection_rule) == []
 
 
-def test_validator_SigmahqWindowsPathFolder_pseudo_process_name_valid():
-    """Test that pseudo-process names are ignored."""
+def test_validator_SigmahqWindowsPathFolder_modifier_valid():
+    """Test that modified values are not checked."""
     validator = SigmahqWindowsPathFolderValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""
-title: Pseudo Process Name
+title: Contains Folder
 status: test
 logsource:
     category: process_creation
     product: windows
 detection:
     selection:
-        Image: '<unknown process>'
+        Image|contains: 'C:\Program Files\'
     condition: selection
 """
     )
     assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsPathFolder_exact_modifiers_checked():
+    """Test that |cased and |all keep exact-match semantics and are checked."""
+    validator = SigmahqWindowsPathFolderValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Exact Modifiers
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|cased: 'C:\Program Files\Avira\'
+        ParentImage|all:
+            - 'C:\FolderA\'
+            - 'C:\FolderB\'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsPathFolderIssue([detection_rule], "Image", "C:\\Program Files\\Avira\\"),
+        SigmahqWindowsPathFolderIssue([detection_rule], "ParentImage", "C:\\FolderA\\"),
+        SigmahqWindowsPathFolderIssue([detection_rule], "ParentImage", "C:\\FolderB\\"),
+    ]
+
+
+def test_validator_SigmahqWindowsPathFolder_case_insensitive_field():
+    """Test that field names are matched case-insensitively."""
+    validator = SigmahqWindowsPathFolderValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Lowercase Field
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        image: 'C:\Program Files\Avira\'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsPathFolderIssue([detection_rule], "image", "C:\\Program Files\\Avira\\")
+    ]
 
 
 def test_validator_SigmahqWindowsPathFolder_not_windows():
@@ -156,7 +203,7 @@ correlation:
 
 
 def test_validator_SigmahqWindowsPathFolder_non_path_field_skipped():
-    """Test that fields not in PATH_FIELDS are ignored (covers guard on line 142)."""
+    """Test that fields not in PATH_FIELDS are ignored."""
     validator = SigmahqWindowsPathFolderValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""

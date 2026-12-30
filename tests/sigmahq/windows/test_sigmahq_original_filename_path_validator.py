@@ -138,7 +138,7 @@ detection:
 
 
 def test_validator_SigmahqWindowsOriginalFileNamePath_wildcard_valid():
-    """Test that a wildcard value is not checked."""
+    """Test that a wildcard value without separator is not checked."""
     validator = SigmahqWindowsOriginalFileNamePathValidator()
     detection_rule = SigmaRule.from_yaml(
         r"""
@@ -154,6 +154,107 @@ detection:
 """
     )
     assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsOriginalFileNamePath_wildcard_with_separator_detected():
+    """Test that a wildcard value containing a literal separator is detected."""
+    validator = SigmahqWindowsOriginalFileNamePathValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Wildcard Separator
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        OriginalFileName: '*\msiexec*'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsOriginalFileNamePathIssue([detection_rule], "OriginalFileName", "*\\msiexec*")
+    ]
+
+
+def test_validator_SigmahqWindowsOriginalFileNamePath_non_string_value_valid():
+    """Test that non-string values are ignored."""
+    validator = SigmahqWindowsOriginalFileNamePathValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Non String
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        OriginalFileName: 123
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsOriginalFileNamePath_regex_valid():
+    """Test that regex escapes are not mistaken for path separators."""
+    validator = SigmahqWindowsOriginalFileNamePathValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Regex Escape
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        OriginalFileName|re: '^msiexec\.exe$'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsOriginalFileNamePath_regex_flags_valid():
+    """Test that regex values with flag modifiers are not checked."""
+    validator = SigmahqWindowsOriginalFileNamePathValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Regex Flags
+status: test
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        OriginalFileName|re|i: '^msiexec\.exe$'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == []
+
+
+def test_validator_SigmahqWindowsOriginalFileNamePath_case_insensitive_field():
+    """Test that the field name is matched case-insensitively."""
+    validator = SigmahqWindowsOriginalFileNamePathValidator()
+    detection_rule = SigmaRule.from_yaml(
+        r"""
+title: Lowercase Field
+status: test
+logsource:
+    category: process_creation
+    product: Windows
+detection:
+    selection:
+        originalfilename: 'some/file.exe'
+    condition: selection
+"""
+    )
+    assert validator.validate(detection_rule) == [
+        SigmahqWindowsOriginalFileNamePathIssue(
+            [detection_rule], "originalfilename", "some/file.exe"
+        )
+    ]
 
 
 def test_validator_SigmahqWindowsOriginalFileNamePath_not_windows():
