@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 2026-12-30 - v0.40.0
+
+- Add `SigmahqRelatedIdExistenceValidator` in
+  `sigma/validators/sigmahq/related.py` (issue `SigmahqRelatedIdExistenceIssue`,
+  `MEDIUM`) to check that `related.id` references exist in the known SigmaHQ
+  corpus. The index is corpus-aware: it can be configured via `known_ids`,
+  `index_path`, or `corpus_paths`; when unconfigured it auto-discovers SigmaHQ
+  repositories from the validated rules' `rule.source.path` and indexes `rules*`,
+  `deprecated`, and `unsupported` (including `deprecated/deprecated.json`). The
+  auto-discovered index is the union of every repository root seen, so rules from
+  several checkouts are all validated and one undiscoverable rule does not
+  disable the check for the others. When no usable index can be resolved — or an
+  explicitly configured source resolves to an empty index — the check is skipped
+  with a one-time warning, to avoid false positives outside a corpus context
+  (`known_ids=[]` remains an explicitly empty authoritative set that reports
+  every related id).
+- Robustness: index `id:` scanning accepts optional quotes and trailing inline
+  comments on the `id:` line, indexes every top-level `id:` of multi-document
+  YAML files, extracts ids recursively from index manifests, skips corpus files
+  that are neither YAML nor JSON with a warning, warns on manifest load failures,
+  and tolerates unreadable directories and malformed source paths during
+  repository discovery.
+- **Impact:** the validator auto-registers, so SigmaHQ's `sigma check` CI
+  (`- all`) will report the dangling `related.id` references that already
+  exist in the corpus (measured: 25 references across 21 files on master)
+  and fail `--fail-on-issues` until they are fixed or excluded via
+  `tests/sigma_cli_conf.yml`.
+
 ## 2026-11-07 - v0.30.0
 
 - **Breaking:** require pySigma 2.x (`pysigma >=2.0.0,<3.0.0`)
