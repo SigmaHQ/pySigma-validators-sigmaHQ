@@ -2,7 +2,9 @@
 
 ## Supported versions
 
-Security fixes go into the latest release line (currently `v0.21.0`) and the `main` branch. Older releases are not patched; please upgrade.
+Security fixes go into the
+[latest release](https://github.com/SigmaHQ/pySigma-validators-sigmaHQ/releases)
+and the `main` branch. Older releases are not patched; please upgrade.
 
 ## Reporting a vulnerability
 

@@ -1,0 +1,3 @@
+# Table rows cannot be wrapped; prose keeps the 80-column limit.
+MD013:
+  tables: false
