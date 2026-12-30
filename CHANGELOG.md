@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 2026-11-08 - v0.30.1
+## 2026-11-08 - v0.40.0
 
 - Add `SigmahqRelatedIdExistenceValidator` in
   `sigma/validators/sigmahq/related.py` (issue `SigmahqRelatedIdExistenceIssue`,
@@ -22,6 +22,11 @@
   that are neither YAML nor JSON with a warning, warns on manifest load failures,
   and tolerates unreadable directories and malformed source paths during
   repository discovery.
+- **Impact:** the validator auto-registers, so SigmaHQ's `sigma check` CI
+  (`- all`) will report the dangling `related.id` references that already
+  exist in the corpus (measured: 25 references across 21 files on master)
+  and fail `--fail-on-issues` until they are fixed or excluded via
+  `tests/sigma_cli_conf.yml`.
 
 ## 2026-11-07 - v0.30.0
 
