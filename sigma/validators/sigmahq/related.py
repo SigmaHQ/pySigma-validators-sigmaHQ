@@ -3,7 +3,7 @@ import re
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Iterable, List, Optional, Set
+from typing import Any, ClassVar, Dict, Iterable, List, Optional, Set
 from uuid import UUID
 
 from sigma.correlations import SigmaCorrelationRule
@@ -15,8 +15,8 @@ from sigma.validators.base import (
 )
 
 _ID_LINE_RE = re.compile(
-    r"(?m)^id:\s*['\"]?([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-"
-    r"[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})['\"]?\s*(?:#.*)?$"
+    r"(?m)^id:[ \t]*['\"]?([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-"
+    r"[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})['\"]?[ \t]*(?:#.*)?$"
 )
 _RULES_DIR_RE = re.compile(r"^rules($|[-_].*)")
 
@@ -43,7 +43,7 @@ class SigmahqRelatedIdentifierValidator(SigmaRuleValidator):
 
 @dataclass
 class SigmahqRelatedIdExistenceIssue(SigmaValidationIssue):
-    description: ClassVar[str] = "Rule related id does not exist in the known SigmaHQ corpus"
+    description: ClassVar[str] = "Rule related id does not exist in the known SigmaHQ corpus index"
     severity: ClassVar[SigmaValidationIssueSeverity] = SigmaValidationIssueSeverity.MEDIUM
     id: str
 
@@ -54,10 +54,17 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
     The index is built lazily from ``corpus_paths`` (recursive scan of rule YAML
     files and known index manifests such as ``deprecated.json``), ``index_path``
     (a precomputed JSON list of ids), or ``known_ids``. When explicit config is
-    absent, the validator tries to auto-discover a SigmaHQ repository root from
-    ``rule.source.path`` and indexes ``rules*``, ``deprecated`` and ``unsupported``.
-    When no index can be resolved the check is skipped and no issues are reported,
-    to avoid false positives outside a corpus context.
+    absent, the validator auto-discovers SigmaHQ repository roots from the
+    validated rules' ``source.path`` and indexes ``rules*``, ``deprecated`` and
+    ``unsupported``; the index is the union of every root seen, so rules from
+    several checkouts are all validated and one undiscoverable rule does not
+    disable the check for the others.
+
+    Empty-index semantics: an explicitly configured source that resolves to an
+    empty index skips the check with a one-time warning, as does the absence of
+    any discoverable index, to avoid false positives outside a corpus context.
+    ``known_ids=[]`` is the exception: an explicitly empty authoritative set
+    reports every related id as missing.
     """
 
     def __init__(
@@ -65,16 +72,16 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
         corpus_paths: str | Path | Iterable[str | Path] | None = None,
         index_path: str | Path | None = None,
         known_ids: Iterable[str | UUID] | None = None,
-        **kwargs,
     ) -> None:
-        super().__init__(**kwargs)
+        super().__init__()
         self._corpus_paths = self._normalize_corpus_paths(corpus_paths)
         self._index_path = Path(index_path) if index_path is not None else None
         self._known_ids_input: Optional[Set[str]] = (
             {self._normalize_id(v) for v in known_ids} if known_ids is not None else None
         )
         self._index: Optional[Set[str]] = None
-        self._discovery_attempted = False
+        self._discovery_roots: Dict[str, List[Path]] = {}
+        self._discovered = False
         self._warned_no_index = False
 
     @staticmethod
@@ -110,30 +117,26 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
 
     def _reset_index(self) -> None:
         self._index = None
-        self._discovery_attempted = False
+        self._discovery_roots = {}
+        self._discovered = False
         self._warned_no_index = False
 
-    def _has_explicit_config(self) -> bool:
-        return (
-            self._known_ids_input is not None
-            or self._index_path is not None
-            or bool(self._corpus_paths)
-        )
-
     def _extract_ids_from_json_data(self, data: Any) -> Set[str]:
+        ids: Set[str] = set()
         if isinstance(data, dict):
             if "ids" in data and isinstance(data["ids"], list):
-                data = data["ids"]
+                ids.update(self._extract_ids_from_json_data(data["ids"]))
+            elif "id" in data and isinstance(data["id"], (str, UUID)):
+                ids.add(self._normalize_id(data["id"]))
             else:
-                data = [v.get("id") for v in data.values() if isinstance(v, dict)]
-        if not isinstance(data, list):
-            return set()
-        ids: Set[str] = set()
-        for item in data:
-            if isinstance(item, (str, UUID)):
-                ids.add(self._normalize_id(item))
-            elif isinstance(item, dict) and "id" in item and isinstance(item["id"], (str, UUID)):
-                ids.add(self._normalize_id(item["id"]))
+                for value in data.values():
+                    ids.update(self._extract_ids_from_json_data(value))
+        elif isinstance(data, list):
+            for item in data:
+                if isinstance(item, (str, UUID)):
+                    ids.add(self._normalize_id(item))
+                else:
+                    ids.update(self._extract_ids_from_json_data(item))
         return ids
 
     def _load_index_from_path(self, index_path: Path) -> Set[str]:
@@ -159,7 +162,11 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
         try:
             with path.open("r", encoding="utf-8") as f:
                 data = json.load(f)
-        except (OSError, json.JSONDecodeError, ValueError):
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            warnings.warn(
+                f"SigmahqRelatedIdExistenceValidator: could not load manifest '{path}': {exc}",
+                stacklevel=3,
+            )
             return set()
         return self._extract_ids_from_json_data(data)
 
@@ -186,25 +193,28 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
     def _find_repo_root(self, source_path: Path) -> Optional[Path]:
         try:
             current = source_path.resolve()
-        except OSError:
+        except (OSError, ValueError):
             current = source_path
         if current.is_file():
             current = current.parent
         for directory in [current, *current.parents]:
-            has_extra = (directory / "deprecated").exists() or (directory / "unsupported").exists()
-            has_rules = (
-                any(p.is_dir() and _RULES_DIR_RE.match(p.name) for p in directory.iterdir())
-                if directory.exists()
-                else False
-            )
-            has_marker = (directory / "tests" / "sigma_cli_conf.yml").exists()
+            try:
+                has_extra = (directory / "deprecated").exists() or (
+                    directory / "unsupported"
+                ).exists()
+                has_rules = (
+                    any(p.is_dir() and _RULES_DIR_RE.match(p.name) for p in directory.iterdir())
+                    if directory.exists()
+                    else False
+                )
+                has_marker = (directory / "tests" / "sigma_cli_conf.yml").exists()
+            except OSError:
+                continue
             if (has_extra and has_rules) or (has_marker and has_rules):
                 return directory
         return None
 
-    def _discover_corpus_paths(
-        self, rule: SigmaRule | SigmaCorrelationRule
-    ) -> Optional[List[Path]]:
+    def _find_root_for_rule(self, rule: SigmaRule | SigmaCorrelationRule) -> Optional[Path]:
         source = getattr(rule, "source", None)
         if source is None:
             return None
@@ -215,21 +225,17 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
             path = Path(source_path)
         except (TypeError, ValueError):
             return None
-        root = self._find_repo_root(path)
+        if "\0" in str(path):
+            return None
+        return self._find_repo_root(path)
+
+    def _discover_corpus_paths(
+        self, rule: SigmaRule | SigmaCorrelationRule
+    ) -> Optional[List[Path]]:
+        root = self._find_root_for_rule(rule)
         if root is None:
             return None
-        paths: List[Path] = []
-        try:
-            for child in sorted(root.iterdir()):
-                if child.is_dir() and _RULES_DIR_RE.match(child.name):
-                    paths.append(child)
-        except OSError:
-            return None
-        for extra in ("deprecated", "unsupported"):
-            extra_path = root / extra
-            if extra_path.exists():
-                paths.append(extra_path)
-        return paths or None
+        return self._discover_corpus_paths_for_root(root)
 
     def _scan_corpus_paths(self, corpus_paths: List[Path]) -> Set[str]:
         known: Set[str] = set()
@@ -244,10 +250,17 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
                     continue
                 found_any = True
                 if root.is_file():
-                    if root.suffix.lower() == ".json":
+                    suffix = root.suffix.lower()
+                    if suffix == ".json":
                         known.update(self._load_manifest_ids(root))
-                    else:
+                    elif suffix in (".yml", ".yaml"):
                         self._scan_rule_file(root, known)
+                    else:
+                        warnings.warn(
+                            f"SigmahqRelatedIdExistenceValidator: skipping unsupported "
+                            f"corpus file '{root}' (expected .yml, .yaml or .json)",
+                            stacklevel=4,
+                        )
                     continue
                 manifest = root / "deprecated.json"
                 if manifest.is_file():
@@ -271,46 +284,64 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
         if not path.is_file():
             return
         try:
-            text = path.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
             return
-        match = _ID_LINE_RE.search(text)
-        if match:
+        for match in _ID_LINE_RE.finditer(text):
             known.add(match.group(1).lower())
 
     def _get_index(self, rule: SigmaRule | SigmaCorrelationRule | None = None) -> Set[str]:
-        if self._index is not None:
-            return self._index
-
         if self._known_ids_input is not None:
-            self._index = set(self._known_ids_input)
+            if self._index is None:
+                self._index = set(self._known_ids_input)
             return self._index
 
         if self._index_path is not None:
-            self._index = self._load_index_from_path(self._index_path)
+            if self._index is None:
+                self._index = self._load_index_from_path(self._index_path)
             return self._index
 
         if self._corpus_paths:
-            self._index = self._scan_corpus_paths(self._corpus_paths)
+            if self._index is None:
+                self._index = self._scan_corpus_paths(self._corpus_paths)
             return self._index
 
-        if rule is not None and not self._discovery_attempted:
-            self._discovery_attempted = True
-            discovered = self._discover_corpus_paths(rule)
-            if discovered:
-                self._index = self._scan_corpus_paths(discovered)
-                return self._index
-
-        self._index = set()
+        # Auto-discovery: build the index as the union of every repository
+        # root seen so far. A rule whose source is not discoverable does not
+        # disable the check for later rules, and rules from several roots are
+        # all validated against the union.
+        if self._index is None:
+            self._index = set()
+        if rule is not None:
+            root = self._find_root_for_rule(rule)
+            if root is not None and str(root) not in self._discovery_roots:
+                discovered = self._discover_corpus_paths_for_root(root)
+                if discovered:
+                    self._discovery_roots[str(root)] = discovered
+                    self._index.update(self._scan_corpus_paths(discovered))
         return self._index
+
+    def _discover_corpus_paths_for_root(self, root: Path) -> Optional[List[Path]]:
+        paths: List[Path] = []
+        try:
+            for child in sorted(root.iterdir()):
+                if child.is_dir() and _RULES_DIR_RE.match(child.name):
+                    paths.append(child)
+        except OSError:
+            return None
+        for extra in ("deprecated", "unsupported"):
+            extra_path = root / extra
+            if extra_path.exists():
+                paths.append(extra_path)
+        return paths or None
 
     def _warn_no_index_once(self) -> None:
         if not self._warned_no_index:
             self._warned_no_index = True
             warnings.warn(
-                "SigmahqRelatedIdExistenceValidator: no corpus index configured or "
-                "discoverable; existence check skipped. Configure corpus_paths, "
-                "index_path, or known_ids to enable it.",
+                "SigmahqRelatedIdExistenceValidator: no usable corpus index "
+                "configured or discoverable; existence check skipped. Configure "
+                "corpus_paths, index_path, or known_ids to enable it.",
                 stacklevel=4,
             )
 
@@ -318,16 +349,13 @@ class SigmahqRelatedIdExistenceValidator(SigmaRuleValidator):
         if not rule.related:
             return []
 
-        if not self._has_explicit_config():
-            index = self._get_index(rule)
-            if not index:
-                self._warn_no_index_once()
-                return []
-        else:
-            index = self._get_index(rule)
-            if not index and self._known_ids_input is None:
-                # Explicit source configured but resolution failed/empty; skip.
-                return []
+        index = self._get_index(rule)
+        if not index and self._known_ids_input is None:
+            # No index (unconfigured, undiscoverable, or explicitly configured
+            # source resolving empty): skip with a one-time warning to avoid
+            # false positives outside a corpus context.
+            self._warn_no_index_once()
+            return []
 
         issues: List[SigmaValidationIssue] = []
         for related_item in rule.related.related:

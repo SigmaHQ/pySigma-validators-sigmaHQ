@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from unittest.mock import patch
+from uuid import UUID
 
 import pytest
 from sigma.collection import SigmaCollection
@@ -120,7 +121,7 @@ def test_validator_related_id_existence_no_related():
 def test_validator_related_id_existence_unconfigured_skips():
     validator = SigmahqRelatedIdExistenceValidator()
     rule = _rule_with_related("12345678-1234-4234-8234-567812345678")
-    with pytest.warns(UserWarning, match="no corpus index configured"):
+    with pytest.warns(UserWarning, match="no usable corpus index"):
         assert validator.validate(rule) == []
 
 
@@ -129,7 +130,7 @@ def test_validator_related_id_existence_warns_once(recwarn):
     rule = _rule_with_related("12345678-1234-4234-8234-567812345678")
     validator.validate(rule)
     validator.validate(rule)
-    msgs = [str(w.message) for w in recwarn if "no corpus index configured" in str(w.message)]
+    msgs = [str(w.message) for w in recwarn if "no usable corpus index" in str(w.message)]
     assert len(msgs) == 1
 
 
@@ -310,7 +311,9 @@ def test_validator_related_id_existence_manifest_json_error(tmp_path):
     )
     (rules_dir / "deprecated.json").write_text("{bad", encoding="utf-8")
     validator = SigmahqRelatedIdExistenceValidator(corpus_paths=rules_dir)
-    assert "12345678-1234-4234-8234-567812345678" in validator._get_index()
+    with pytest.warns(UserWarning, match="could not load manifest"):
+        index = validator._get_index()
+    assert "12345678-1234-4234-8234-567812345678" in index
 
 
 def test_validator_related_id_existence_scan_corpus_file_paths(tmp_path):
@@ -346,6 +349,15 @@ def test_validator_related_id_existence_find_repo_root_resolve_error(tmp_path):
     validator = SigmahqRelatedIdExistenceValidator()
     with patch("sigma.validators.sigmahq.related.Path.resolve", side_effect=OSError("boom")):
         assert validator._find_repo_root(tmp_path / "x.yml") is None
+
+
+def test_validator_related_id_existence_find_repo_root_iterdir_error(tmp_path):
+    # An unreadable ancestor directory must not crash the ancestor walk.
+    validator = SigmahqRelatedIdExistenceValidator()
+    x = tmp_path / "x.yml"
+    x.write_text("x", encoding="utf-8")
+    with patch("sigma.validators.sigmahq.related.Path.iterdir", side_effect=OSError("boom")):
+        assert validator._find_repo_root(x) is None
 
 
 def test_validator_related_id_existence_find_repo_root_not_found(tmp_path):
@@ -512,3 +524,140 @@ def test_validator_related_id_existence_auto_discovers_missing_unsupported(tmp_p
     issues = validator.validate(rule)
     assert len(issues) == 1
     assert issues[0].id == "33333333-3333-4333-8333-333333333333"
+
+
+def test_validator_related_id_existence_discovery_after_failed_discovery(tmp_path):
+    # A rule whose source is not discoverable must not pin the validator to an
+    # empty index: a later rule from a real corpus is still checked.
+    repo = tmp_path / "repo"
+    rules_dir = repo / "rules"
+    _write_rule(
+        rules_dir / "r.yml",
+        "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+        related_ids=["33333333-3333-4333-8333-333333333333"],
+    )
+    (repo / "deprecated").mkdir(parents=True)
+    (repo / "deprecated" / "deprecated.json").write_text("[]", encoding="utf-8")
+
+    rule_outside = _rule_with_related("33333333-3333-4333-8333-333333333333")
+    rule_inside = list(SigmaCollection.load_ruleset([str(rules_dir)]))[0]
+
+    validator = SigmahqRelatedIdExistenceValidator()
+    with pytest.warns(UserWarning, match="no usable corpus index"):
+        assert validator.validate(rule_outside) == []
+    issues = validator.validate(rule_inside)
+    assert len(issues) == 1
+    assert issues[0].id == "33333333-3333-4333-8333-333333333333"
+
+
+def test_validator_related_id_existence_multi_root_union(tmp_path):
+    # The index is the union of every discovered root: with the old behavior
+    # the index was pinned to the first rule's root, so a rule referencing an
+    # id that exists only in a second checkout was falsely reported.
+    repo_a = tmp_path / "repo_a"
+    rules_a = repo_a / "rules"
+    _write_rule(
+        rules_a / "a.yml",
+        "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+        related_ids=["aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"],
+    )
+    (repo_a / "deprecated").mkdir(parents=True)
+    (repo_a / "deprecated" / "deprecated.json").write_text("[]", encoding="utf-8")
+
+    repo_b = tmp_path / "repo_b"
+    rules_b = repo_b / "rules"
+    _write_rule(
+        rules_b / "b.yml",
+        "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+        related_ids=["11111111-1111-4111-8111-111111111111"],
+    )
+    (repo_b / "deprecated").mkdir(parents=True)
+    (repo_b / "deprecated" / "deprecated.json").write_text(
+        json.dumps([{"id": "11111111-1111-4111-8111-111111111111"}]), encoding="utf-8"
+    )
+
+    validator = SigmahqRelatedIdExistenceValidator()
+    rule_a = list(SigmaCollection.load_ruleset([str(rules_a)]))[0]
+    rule_b = list(SigmaCollection.load_ruleset([str(rules_b)]))[0]
+    assert validator.validate(rule_a) == []
+    # 11111111 only exists in repo_b, discovered when validating rule_b.
+    assert validator.validate(rule_b) == []
+
+    # An id absent from both roots is still reported.
+    rule_b.related.related[0].id = UUID("33333333-3333-4333-8333-333333333333")
+    issues = validator.validate(rule_b)
+    assert len(issues) == 1
+    assert issues[0].id == "33333333-3333-4333-8333-333333333333"
+
+
+def test_validator_related_id_existence_multi_document_yaml(tmp_path):
+    # Two rules in one YAML file: both top-level ids are indexed.
+    rules_dir = tmp_path / "rules"
+    rules_dir.mkdir()
+    (rules_dir / "multi.yml").write_text(
+        "title: A\nid: 12345678-1234-4234-8234-567812345678\n"
+        "---\n"
+        "title: B\nid: aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa\n",
+        encoding="utf-8",
+    )
+    validator = SigmahqRelatedIdExistenceValidator(corpus_paths=rules_dir)
+    index = validator._get_index()
+    assert "12345678-1234-4234-8234-567812345678" in index
+    assert "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa" in index
+
+
+def test_validator_related_id_existence_index_path_nested_ids(tmp_path):
+    # Ids nested in sub-lists/sub-dicts of an index manifest are extracted.
+    index = tmp_path / "ids.json"
+    index.write_text(
+        json.dumps(
+            {
+                "rules": [
+                    {"id": "12345678-1234-4234-8234-567812345678"},
+                    ["aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"],
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    validator = SigmahqRelatedIdExistenceValidator(index_path=index)
+    ids = validator._get_index()
+    assert "12345678-1234-4234-8234-567812345678" in ids
+    assert "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa" in ids
+
+
+def test_validator_related_id_existence_explicit_empty_corpus_warns(tmp_path):
+    # An explicitly configured corpus resolving to an empty index skips with a
+    # warning instead of silently.
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    validator = SigmahqRelatedIdExistenceValidator(corpus_paths=empty_dir)
+    rule = _rule_with_related("12345678-1234-4234-8234-567812345678")
+    with pytest.warns(UserWarning, match="no usable corpus index"):
+        assert validator.validate(rule) == []
+
+
+def test_validator_related_id_existence_unsupported_corpus_file_skipped(tmp_path):
+    # A corpus_paths file that is neither .yml/.yaml nor .json is skipped
+    # with a warning instead of being scanned as YAML.
+    notes = tmp_path / "notes.txt"
+    notes.write_text("id: 12345678-1234-4234-8234-567812345678\n", encoding="utf-8")
+    validator = SigmahqRelatedIdExistenceValidator(corpus_paths=notes)
+    with pytest.warns(UserWarning, match="unsupported corpus file"):
+        index = validator._get_index()
+    assert index == set()
+
+
+def test_validator_related_id_existence_unknown_kwarg_rejected():
+    # SigmaRuleValidator has no __init__: unknown config keys must raise a
+    # clear TypeError from the constructor, not from object.__init__.
+    with pytest.raises(TypeError):
+        SigmahqRelatedIdExistenceValidator(unknown_key=1)
+
+
+def test_validator_related_id_existence_source_path_null_byte():
+    # A source path containing a null byte must not crash discovery.
+    validator = SigmahqRelatedIdExistenceValidator()
+    rule = _rule_with_related("12345678-1234-4234-8234-567812345678")
+    rule.source = type("S", (), {"path": "some\0path.yml"})()
+    assert validator._discover_corpus_paths(rule) is None

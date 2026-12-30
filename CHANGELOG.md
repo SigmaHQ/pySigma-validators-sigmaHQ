@@ -6,13 +6,22 @@
   `sigma/validators/sigmahq/related.py` (issue `SigmahqRelatedIdExistenceIssue`,
   `MEDIUM`) to check that `related.id` references exist in the known SigmaHQ
   corpus. The index is corpus-aware: it can be configured via `known_ids`,
-  `index_path`, or `corpus_paths`; when unconfigured it auto-discovers the
-  SigmaHQ repository from `rule.source.path` and indexes `rules*`, `deprecated`,
-  and `unsupported` (including `deprecated/deprecated.json`). The check is
-  skipped with a one-time warning when no index can be resolved, to avoid false
-  positives outside a corpus context.
+  `index_path`, or `corpus_paths`; when unconfigured it auto-discovers SigmaHQ
+  repositories from the validated rules' `rule.source.path` and indexes `rules*`,
+  `deprecated`, and `unsupported` (including `deprecated/deprecated.json`). The
+  auto-discovered index is the union of every repository root seen, so rules from
+  several checkouts are all validated and one undiscoverable rule does not
+  disable the check for the others. When no usable index can be resolved — or an
+  explicitly configured source resolves to an empty index — the check is skipped
+  with a one-time warning, to avoid false positives outside a corpus context
+  (`known_ids=[]` remains an explicitly empty authoritative set that reports
+  every related id).
 - Robustness: index `id:` scanning accepts optional quotes and trailing inline
-  comments on the `id:` line.
+  comments on the `id:` line, indexes every top-level `id:` of multi-document
+  YAML files, extracts ids recursively from index manifests, skips corpus files
+  that are neither YAML nor JSON with a warning, warns on manifest load failures,
+  and tolerates unreadable directories and malformed source paths during
+  repository discovery.
 
 ## 2026-11-07 - v0.30.0
 
