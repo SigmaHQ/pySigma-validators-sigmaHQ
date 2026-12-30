@@ -1,31 +1,5 @@
 # CHANGELOG
 
-## 2026-12-30 - v0.41.0
-
-- Add `SigmahqReferencesAlphabeticalOrderValidator` in
-  `sigma/validators/sigmahq/references.py` (`sigmahq_references_alphabetical_order`,
-  `LOW`) to check that `references` are sorted alphabetically (case-insensitive);
-  the issue reports the expected order.
-- Add `SigmahqTagsAlphabeticalOrderValidator` in
-  `sigma/validators/sigmahq/tags.py` (`sigmahq_tags_alphabetical_order`, `LOW`)
-  to check that `tags` are sorted by namespace, then name (case-insensitive,
-  two-level alphabetical order); the issue reports the expected order.
-- Test suite: replace the MITRE ATT&CK download with a trimmed local STIX
-  fixture (`tools/mitre_attack_enterprise.json`, Enterprise ATT&CK v20.1,
-  18 objects, ~7 KB; refresh with `tools/update_mitre_attack_fixture.py`;
-  provenance and license in `CONTRIBUTING.md` /
-  `tools/mitre_attack_enterprise.LICENSE.txt`). Tests load it via
-  `sigma.data.mitre_attack.set_url()` with an isolated cache directory, making
-  the pytest suite independent of MITRE data downloads and 504 errors.
-- **Impact:** both validators auto-register, so SigmaHQ's `sigma check` CI
-  (`- all`) will report existing rules until the corpus is sorted or the
-  validators are excluded via `tests/sigma_cli_conf.yml`
-  (`-sigmahq_references_alphabetical_order`,
-  `-sigmahq_tags_alphabetical_order`). Measured on SigmaHQ/sigma master
-  `7421f5e4f` (3807 `rules*` rules): `sigmahq_references_alphabetical_order`
-  flags 1440 rules (37.8%) and `sigmahq_tags_alphabetical_order` flags 1356
-  rules (35.6%).
-
 ## 2026-12-30 - v0.40.0
 
 - Add `SigmahqRelatedIdExistenceValidator` in
@@ -53,6 +27,29 @@
   exist in the corpus (measured: 25 references across 21 files on master)
   and fail `--fail-on-issues` until they are fixed or excluded via
   `tests/sigma_cli_conf.yml`.
+- Add `SigmahqReferencesAlphabeticalOrderValidator` in
+  `sigma/validators/sigmahq/references.py` (`sigmahq_references_alphabetical_order`,
+  `LOW`) to check that `references` are sorted alphabetically (case-insensitive);
+  the issue reports the expected order.
+- Add `SigmahqTagsAlphabeticalOrderValidator` in
+  `sigma/validators/sigmahq/tags.py` (`sigmahq_tags_alphabetical_order`, `LOW`)
+  to check that `tags` are sorted by namespace, then name (case-insensitive,
+  two-level alphabetical order); the issue reports the expected order.
+- Test suite: replace the MITRE ATT&CK download with a trimmed local STIX
+  fixture (`tools/mitre_attack_enterprise.json`, Enterprise ATT&CK v20.1,
+  18 objects, ~7 KB; refresh with `tools/update_mitre_attack_fixture.py`;
+  provenance and license in `CONTRIBUTING.md` /
+  `tools/mitre_attack_enterprise.LICENSE.txt`). Tests load it via
+  `sigma.data.mitre_attack.set_url()` with an isolated cache directory, making
+  the pytest suite independent of MITRE data downloads and 504 errors.
+- **Impact:** both alphabetical-order validators auto-register, so SigmaHQ's
+  `sigma check` CI (`- all`) will report existing rules until the corpus is
+  sorted or the validators are excluded via `tests/sigma_cli_conf.yml`
+  (`-sigmahq_references_alphabetical_order`,
+  `-sigmahq_tags_alphabetical_order`). Measured on SigmaHQ/sigma master
+  `7421f5e4f` (3807 `rules*` rules): `sigmahq_references_alphabetical_order`
+  flags 1440 rules (37.8%) and `sigmahq_tags_alphabetical_order` flags 1356
+  rules (35.6%).
 
 ## 2026-11-07 - v0.30.0
 
