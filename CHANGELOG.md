@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 2026-12-30 - v0.40.0
+## 2026-12-31 - v0.40.0
 
 - Add `SigmahqRelatedIdExistenceValidator` in
   `sigma/validators/sigmahq/related.py` (issue `SigmahqRelatedIdExistenceIssue`,
