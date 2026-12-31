@@ -54,7 +54,8 @@
 ## 2026-11-07 - v0.30.0
 
 - **Breaking:** require pySigma 2.x (`pysigma >=2.0.0,<3.0.0`)
-- **Breaking:** drop Python 3.10 support; require `>=3.11,<4.0` (matches pySigma 2.x)
+- **Breaking:** drop Python 3.10 support; require `>=3.11,<4.0` (matches pySigma
+  2.x)
 - Replace the `diskcache` dependency with `diskcache-community`, imported as
   `diskcache_community`, as required by pySigma 2.x
 - Test the unsupported-regex-group-construct validator with `TrustedPolicy`
@@ -66,8 +67,10 @@
 - Add missing taxonomy log sources and the ADFS Windows logsource
 - Add a security policy with private vulnerability reporting
 
-## 2026-08-21 - v0.21.1
+## 2026-08-21 - v0.21.1 (never released)
 
+- This version was not published to PyPI or as a GitHub release. Its changes
+  were first released in v0.30.0.
 - Harden data loading: warn on http:// URLs, validate local file paths
 - Remove mutable state from detection item validators
 - Performance: single-pass technique/tactic check, hoisted constants
