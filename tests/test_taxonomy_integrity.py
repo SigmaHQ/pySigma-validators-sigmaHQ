@@ -4,20 +4,28 @@ from pathlib import Path
 import pytest
 
 TAXONOMY_PATH = Path(__file__).resolve().parent.parent / "tools" / "sigmahq_taxonomy.json"
-FIELD_ARRAYS = ("native", "custom", "redundant")
+# `redundant` marks fields already covered by the logsource; it intentionally
+# mirrors entries in native/custom, so it is excluded from duplicate checks.
+DUPLICATE_ARRAYS = ("native", "custom")
 
 
 def taxonomy_duplicate_cases():
+    """Exact field names repeated within a logsource (native + custom combined).
+
+    Field names are case-sensitive: ``Image`` and ``image`` are two distinct
+    valid names and are not flagged. An exact spelling repeated — within one
+    array or across native/custom — turns the CI red.
+    """
     taxonomy = json.loads(TAXONOMY_PATH.read_text())
     cases = []
     for entry_key, entry in taxonomy.get("taxonomy", {}).items():
-        for array_name in FIELD_ARRAYS:
-            seen = set()
-            fields = entry.get("field", {}).get(array_name, [])
-            for field in fields:
-                if field in seen:
-                    cases.append((entry_key, array_name, field))
-                seen.add(field)
+        first_seen = {}
+        for array_name in DUPLICATE_ARRAYS:
+            for field in entry.get("field", {}).get(array_name, []):
+                if field in first_seen:
+                    cases.append((entry_key, array_name, first_seen[field], field))
+                else:
+                    first_seen[field] = array_name
     return cases
 
 
@@ -30,8 +38,11 @@ def test_taxonomy_has_no_duplicates(pytestconfig):
         return
     summary = f"{len(DUPLICATE_CASES)} duplicate field(s) found in taxonomy."
     if pytestconfig.getoption("verbose") > 0:
-        detail = "\n".join(f"  [{entry}] {arr}: '{field}'" for entry, arr, field in DUPLICATE_CASES)
+        detail = "\n".join(
+            f"  [{entry}] '{field}' in {arr} (also in {first})"
+            for entry, arr, first, field in DUPLICATE_CASES
+        )
         pytest.fail(f"{summary}\n{detail}")
     else:
-        brief = "\n".join(f"  '{field}' in [{entry}]" for entry, _, field in DUPLICATE_CASES)
+        brief = "\n".join(f"  '{field}' in [{entry}]" for entry, _, _, field in DUPLICATE_CASES)
         pytest.fail(f"{summary} Run with -v for details.\n{brief}")
