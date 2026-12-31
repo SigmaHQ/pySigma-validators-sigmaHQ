@@ -51,6 +51,13 @@
   flags 1440 rules (37.8%) and `sigmahq_tags_alphabetical_order` flags 1356
   rules (35.6%).
 
+- Taxonomy: add `cs-range` to the webserver log source (#101), add `Origin`,
+  `RuleId` and `RuleName` to the Windows `firewall-as` log source (#103) and
+  remove duplicate fields (#102).
+- Python 3.15 is added to the CI test matrix (#100).
+- Locked dependencies `urllib3` and `certifi` are updated to close the Dependabot
+  security alerts (#90).
+
 ## 2026-11-07 - v0.30.0
 
 - **Breaking:** require pySigma 2.x (`pysigma >=2.0.0,<3.0.0`)
