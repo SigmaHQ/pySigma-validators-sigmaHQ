@@ -8,15 +8,25 @@ The validators rely on the JSON files located in the `tools/` directory.
 - `sigmahq_filename.json` - Sigma rule filename prefix patterns
 - `sigmahq_windows_eventid.json` - Windows event ID categories
 - `sigmahq_windows_provider.json` - Windows provider names
-- `mitre_attack_enterprise.json` - trimmed MITRE ATT&CK Enterprise STIX test fixture (see below)
+- `mitre_attack_enterprise.json` - trimmed MITRE ATT&CK Enterprise STIX test fixture
+  (see below)
 
-These files are validated against JSON schemas in `json-schema/`. After updating any JSON file, run the schema validation:
+These files are validated against JSON schemas in `json-schema/`. After updating
+any JSON file, run the schema validation:
 
 ```bash
-poetry run check-jsonschema --schemafile ./json-schema/schema_sigmahq_taxonomy.json ./tools/sigmahq_taxonomy.json
-poetry run check-jsonschema --schemafile ./json-schema/schema_sigmahq_filename.json ./tools/sigmahq_filename.json
-poetry run check-jsonschema --schemafile ./json-schema/schema_sigmahq_windows_eventid.json ./tools/sigmahq_windows_eventid.json
-poetry run check-jsonschema --schemafile ./json-schema/schema_sigmahq_windows_provider.json ./tools/sigmahq_windows_provider.json
+poetry run check-jsonschema \
+    --schemafile ./json-schema/schema_sigmahq_taxonomy.json \
+    ./tools/sigmahq_taxonomy.json
+poetry run check-jsonschema \
+    --schemafile ./json-schema/schema_sigmahq_filename.json \
+    ./tools/sigmahq_filename.json
+poetry run check-jsonschema \
+    --schemafile ./json-schema/schema_sigmahq_windows_eventid.json \
+    ./tools/sigmahq_windows_eventid.json
+poetry run check-jsonschema \
+    --schemafile ./json-schema/schema_sigmahq_windows_provider.json \
+    ./tools/sigmahq_windows_provider.json
 ```
 
 ### MITRE ATT&CK fixture
@@ -39,11 +49,24 @@ To refresh the fixture, run:
 ```bash
 poetry run python tools/update_mitre_attack_fixture.py
 # optionally add techniques needed by new tests:
-poetry run python tools/update_mitre_attack_fixture.py --techniques T1027.004 T1027.005 T1059
+poetry run python tools/update_mitre_attack_fixture.py \
+    --techniques T1027.004 T1027.005 T1059
 ```
 
-The script can also take a local snapshot with `--url /path/to/enterprise-attack.json`.
+The script can also take a local snapshot with
+`--url /path/to/enterprise-attack.json`.
 
 ATT&CK® is a registered trademark of The MITRE Corporation. The ATT&CK data is
 © 2026 The MITRE Corporation and is reproduced with its permission; the full
 license text is in `tools/mitre_attack_enterprise.LICENSE.txt`.
+
+## Markdown lint
+
+The Markdown files are checked with
+[markdownlint-cli2](https://github.com/igorshubovych/markdownlint-cli2), with the
+settings of `.markdownlint.yaml` at the repository root. Run this check before
+opening a pull request that changes documentation:
+
+```bash
+npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"
+```
