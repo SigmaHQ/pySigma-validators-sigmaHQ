@@ -62,9 +62,10 @@ license text is in `tools/mitre_attack_enterprise.LICENSE.txt`.
 
 ## Markdown lint
 
-The Markdown files are checked with [markdownlint-cli2](https://github.com/igorshubovych/markdownlint-cli2),
-with the settings of `.markdownlint.yaml` at the repository root. Run this check
-before opening a pull request that changes documentation:
+The Markdown files are checked with
+[markdownlint-cli2](https://github.com/igorshubovych/markdownlint-cli2), with the
+settings of `.markdownlint.yaml` at the repository root. Run this check before
+opening a pull request that changes documentation:
 
 ```bash
 npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"
